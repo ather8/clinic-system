@@ -20,3 +20,9 @@ class AppointmentSerializer(serializers.ModelSerializer):
             else:
                 raise serializers.ValidationError(str(e))
         return data
+
+class MyAppointmentSerializer(AppointmentSerializer):
+    """What a patient may set when booking: not the patient, status or staff notes."""
+
+    class Meta(AppointmentSerializer.Meta):
+        read_only_fields = ('created_at', 'updated_at', 'patient', 'status', 'notes')

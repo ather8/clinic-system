@@ -1,9 +1,9 @@
 from rest_framework import viewsets, generics, permissions
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
-from accounts.permissions import IsStaff
+from accounts.permissions import IsStaff, IsAdmin
 from .models import Appointment
-from .serializers import AppointmentSerializer
+from .serializers import AppointmentSerializer, MyAppointmentSerializer
 
 
 
@@ -11,12 +11,18 @@ class AppointmentViewSet(viewsets.ModelViewSet):
     queryset = Appointment.objects.all()
     serializer_class = AppointmentSerializer
     permission_classes = [IsAuthenticated, IsStaff]
+
+    def get_permissions(self):
+        if self.action == 'destroy':
+            return [IsAuthenticated(), IsAdmin()]
+        return super().get_permissions()
+
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['status', 'department', 'doctor', 'patient']
 
 
 class MyAppointmentsView(generics.ListCreateAPIView):
-    serializer_class = AppointmentSerializer
+    serializer_class = MyAppointmentSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):

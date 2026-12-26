@@ -2,6 +2,16 @@ from django.conf import settings
 from django.db import models
 
 
+class AIUsage(models.Model):
+    """AI requests per day; user is null for the site-wide total."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
+    day = models.DateField()
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        indexes = [models.Index(fields=['day', 'user'])]
+
+
 class ChatSession(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='chat_sessions')
     department_suggestion = models.CharField(max_length=100, blank=True)

@@ -131,7 +131,7 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STORAGES = {
     'staticfiles': {
-        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
     },
 }
 
@@ -154,6 +154,7 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
 }
 
-TESSERACT_CMD = env('TESSERACT_CMD', default=r'C:\Program Files\Tesseract-OCR\tesseract.exe')
-
-GEMINI_API_KEY = env('GEMINI_API_KEY', default='')
+FREEMODEL_API_KEY = env('FREEMODEL_API_KEY', default='')
+FREEMODEL_MODEL = env('FREEMODEL_MODEL', default='deepseek-v4.1-flash-1017')
+AI_DAILY_LIMIT = env.int('AI_DAILY_LIMIT', default=20)
+AI_GLOBAL_DAILY_LIMIT = env.int('AI_GLOBAL_DAILY_LIMIT', default=60)

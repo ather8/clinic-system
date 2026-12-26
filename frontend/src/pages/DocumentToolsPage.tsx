@@ -17,6 +17,10 @@ export default function DocumentToolsPage() {
   async function handleExtract(e: React.FormEvent) {
     e.preventDefault()
     if (!file) return
+    if (file.size > 4 * 1024 * 1024) {
+      setOcrError('Please choose an image smaller than 4 MB.')
+      return
+    }
     setOcrError('')
     setOcrLoading(true)
     try {
@@ -57,6 +61,10 @@ export default function DocumentToolsPage() {
       <section className="rounded-2xl border border-clinic-border bg-white p-6">
         <h2 className="font-display text-lg text-ink">Extract text from an image</h2>
 
+        <p className="mt-1 text-sm text-ink/60">
+          Demo only: use made-up documents. Images (under 4 MB) are read by a third-party AI model.
+        </p>
+
         <form onSubmit={handleExtract} className="mt-4 space-y-3">
           <input
             type="file"
@@ -77,7 +85,7 @@ export default function DocumentToolsPage() {
 
         {extractedText && (
           <div className="mt-4">
-            <label className="text-sm font-medium text-ink/80">Extracted text</label>
+            <label className="text-sm font-medium text-ink/80">AI-extracted text (check it against the original)</label>
             <textarea
               readOnly
               value={extractedText}

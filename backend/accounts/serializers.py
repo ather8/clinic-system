@@ -8,14 +8,15 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('id', 'username', 'email', 'password', 'role', 'phone_number')
-        read_only_fields = ('id',)
+        # Public sign-up always creates a patient; staff accounts are made by an admin.
+        read_only_fields = ('id', 'role')
 
     def create(self, validated_data):
         user = User.objects.create_user(
             username=validated_data['username'],
             email=validated_data.get('email', ''),
             password=validated_data['password'],
-            role=validated_data.get('role', User.Role.PATIENT),
+            role=User.Role.PATIENT,
             phone_number=validated_data.get('phone_number', ''),
         )
         return user

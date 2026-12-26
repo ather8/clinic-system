@@ -4,7 +4,15 @@ A mobile-first clinic management system with a patient portal, staff dashboard, 
 
 Built as a full rebuild of an earlier prototype — Django REST Framework backend, React + Vite frontend, installable as a PWA, and wrapped as a native Android app via Capacitor.
 
-**Live:** https://clinic-system.up.railway.app
+Demo data is made up. Do not enter real patient information.
+
+**Demo logins** (after `python manage.py seed_demo`)
+
+| Role         | Username    | Password     |
+| ------------ | ----------- | ------------ |
+| Receptionist | `reception` | `reception123` |
+| Doctor       | `doctor`    | `doctor123`  |
+| Patient      | `patient`   | `patient123` |
 
 ## Tech stack
 
@@ -14,9 +22,8 @@ Built as a full rebuild of an earlier prototype — Django REST Framework backen
 - PostgreSQL
 - JWT authentication (`djangorestframework-simplejwt`)
 - Automatic JWT refresh on 401 (silent access-token renewal via the refresh token, with request de-duplication for concurrent failures)
-- Google Gemini (`gemini-2.0-flash`) via the `google-genai` SDK, for AI features
-- Tesseract OCR (`pytesseract`)
-- Deployed on Railway (Docker)
+- FreeModel API (`deepseek-v4.1-flash-1017`) for chat, summaries and reading text from images
+- Deployable on Vercel with Neon Postgres
 
 **Frontend**
 
@@ -25,7 +32,7 @@ Built as a full rebuild of an earlier prototype — Django REST Framework backen
 - React Router
 - PWA (installable, offline-capable app shell via `vite-plugin-pwa`)
 - `lucide-react` for icons
-- Deployed on Railway (Docker + Nginx)
+- Deployable on Vercel
 
 **Mobile**
 
@@ -34,14 +41,15 @@ Built as a full rebuild of an earlier prototype — Django REST Framework backen
 
 ## Features
 
-- **Auth & roles** — JWT-based login/register, five roles (admin, doctor, nurse, receptionist, patient), role-based permissions enforced on every endpoint
+- **Auth & roles** — JWT-based login/register, five roles (admin, doctor, nurse, receptionist, patient) with role-based permissions; public sign-up creates patients only
 - **Patients** — staff CRUD, patient self-service profile view
 - **Appointments** — staff booking + patient self-booking, automatic doctor double-booking prevention
 - **Billing** — invoices with line items, paid/unpaid workflow, staff-only
 - **Notifications** — per-user in-app feed with unread badge, live updates
 - **AI triage chat** — multi-turn symptom-checking conversation with department suggestions
 - **AI report summarization** — structured summaries of medical report text
-- **OCR** — extract text from scanned documents/images
+- **Image to text** — a vision model reads scanned documents; check its output against the original
+- **AI limits** — daily caps per user and for the whole site
 
 ## Project structure
 
@@ -71,8 +79,7 @@ clinic-system/
 - Python 3.12+
 - Node.js 20+
 - PostgreSQL 15+
-- [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) (for the OCR feature)
-- A [Gemini API key](https://aistudio.google.com/apikey) (for AI features)
+- A [FreeModel](https://freemodel.in) API key (for AI features)
 
 ### Backend setup
 
@@ -103,8 +110,7 @@ DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1
 CORS_ALLOWED_ORIGINS=http://localhost:5173
 DATABASE_URL=postgres://clinic_user:clinic_pass@localhost:5432/clinic_db
-GEMINI_API_KEY=your-gemini-key
-TESSERACT_CMD=C:\Program Files\Tesseract-OCR\tesseract.exe
+FREEMODEL_API_KEY=your-freemodel-key
 ```
 
 Run migrations and start the server:
@@ -112,6 +118,7 @@ Run migrations and start the server:
 ```bash
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py seed_demo
 python manage.py runserver
 ```
 
@@ -138,7 +145,7 @@ VITE_API_BASE_URL=http://localhost:8000
 Create `frontend/.env.production`:
 
 ```
-VITE_API_BASE_URL=https://clinic-system-production-f3a8.up.railway.app
+VITE_API_BASE_URL=https://your-backend.vercel.app
 ```
 
 Run the dev server:
@@ -158,28 +165,13 @@ npm run build
 npm run preview
 ```
 
-## Deployment (Railway)
+## Deployment (Vercel + Neon)
 
-Three services: PostgreSQL, backend (Django, Dockerfile-based), frontend (React build served via Nginx, Dockerfile-based).
+1. Create a Neon database. From `backend/`, with `DATABASE_URL` set to its `postgresql://` URL, run `python manage.py migrate` and `python manage.py seed_demo`.
+2. Backend: a Vercel project with Root Directory `backend`. Env vars: `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`, `ALLOWED_HOSTS=.vercel.app`, `CORS_ALLOWED_ORIGINS` (frontend URL, no trailing slash), `FREEMODEL_API_KEY`. Optional: `AI_DAILY_LIMIT` (20), `AI_GLOBAL_DAILY_LIMIT` (60).
+3. Frontend: a second Vercel project with Root Directory `frontend` and `VITE_API_BASE_URL` set to the backend URL.
 
-**Backend service**
-
-- Root directory: `backend`
-- Env vars: `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `CORS_ALLOWED_ORIGINS` (exact frontend domain, no trailing slash), `ALLOWED_HOSTS` (backend's own domain, no scheme/slash), `GEMINI_API_KEY`, `TESSERACT_CMD=/usr/bin/tesseract`
-- The Dockerfile's `CMD` runs migrations then starts gunicorn, reading `$PORT` from Railway automatically — no custom start command needed in the Railway dashboard
-
-**Frontend service**
-
-- Root directory: `frontend`
-- Build-time env var: `VITE_API_BASE_URL` (real backend URL) — Railway passes dashboard variables as Docker build args automatically
-- Nginx serves the built SPA with client-side routing support (`try_files ... /index.html`) and `index.html` set to never cache, so users always get the latest build after a deploy
-
-**Creating a superuser on a deployed instance:** use the Postgres service's `DATABASE_PUBLIC_URL` (not the internal one) to connect from your local machine:
-
-```bash
-$env:DATABASE_URL = "<DATABASE_PUBLIC_URL from Railway>"
-python manage.py createsuperuser
-```
+Migrations do not run on deploy: run them yourself after a model change. Vercel limits uploads to about 4.5 MB.
 
 ## Mobile app (Android via Capacitor)
 
