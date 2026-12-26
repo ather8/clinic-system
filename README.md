@@ -14,6 +14,8 @@ Demo data is made up. Do not enter real patient information.
 | Doctor       | `doctor`    | `doctor123`  |
 | Patient      | `patient`   | `patient123` |
 
+**Live demo:** https://clinic-system-wom6.vercel.app/ (demo logins below)
+
 ## Tech stack
 
 **Backend**
